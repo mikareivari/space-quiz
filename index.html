@@ -134,6 +134,16 @@
     .result p { color: var(--muted); margin: 0 auto; max-width: 310px; }
     .result-score { display: inline-block; margin: 23px 0 5px; font-size: 44px; font-weight: 800; letter-spacing: -.06em; line-height: 1; }
     .result-score span { color: var(--muted); font-size: 24px; }
+    .answer-review { margin-top: 30px; text-align: left; }
+    .answer-review h3 { margin: 0 0 14px; font-size: 18px; }
+    .review-list { display: grid; gap: 12px; margin: 0; padding-left: 26px; }
+    .review-item { padding: 14px; border: 1px solid var(--panel-border); border-radius: 12px; background: var(--option); }
+    .review-item h4 { margin: 0; font-size: 14px; line-height: 1.4; }
+    .answer-review p { max-width: none; margin: 9px 0 0; text-align: left; }
+    .review-status { font-weight: 800; }
+    .review-status.is-correct { color: var(--green); }
+    .review-status.is-wrong { color: var(--red); }
+    .review-fact { color: var(--muted); font-size: 13px; }
     .result .next { display: block; margin-top: 25px; }
     @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
     @keyframes celebrate { 0% { transform: scale(.97); } 55% { transform: scale(1.025); } 100% { transform: scale(1); } }
@@ -207,6 +217,7 @@
     let current = 0;
     let score = 0;
     let answered = false;
+    let selectedAnswers = [];
 
     function renderQuestion() {
       const item = questions[current];
@@ -241,6 +252,7 @@
       if (answered) return;
       answered = true;
       const item = questions[current];
+      selectedAnswers[current] = selected;
       const correct = selected === item.correct;
       if (correct) score++;
       document.getElementById("score").textContent = score;
@@ -291,6 +303,39 @@
       resultScore.innerHTML = `${score}<span> / ${questions.length}</span>`;
       const caption = document.createElement("p");
       caption.textContent = "questions answered correctly";
+      const review = document.createElement("section");
+      review.className = "answer-review";
+      review.setAttribute("aria-labelledby", "review-heading");
+      const reviewHeading = document.createElement("h3");
+      reviewHeading.id = "review-heading";
+      reviewHeading.textContent = "Review your answers";
+      const reviewList = document.createElement("ol");
+      reviewList.className = "review-list";
+      questions.forEach((item, index) => {
+        const selected = selectedAnswers[index];
+        const isCorrect = selected === item.correct;
+        const entry = document.createElement("li");
+        entry.className = "review-item";
+        const question = document.createElement("h4");
+        question.textContent = `Question ${index + 1}: ${item.question}`;
+        const status = document.createElement("p");
+        status.className = `review-status ${isCorrect ? "is-correct" : "is-wrong"}`;
+        status.textContent = isCorrect ? "Correct" : "Incorrect";
+        const chosenAnswer = document.createElement("p");
+        const chosenLabel = document.createElement("strong");
+        chosenLabel.textContent = "Your answer: ";
+        chosenAnswer.append(chosenLabel, document.createTextNode(item.answers[selected]));
+        const correctAnswer = document.createElement("p");
+        const correctLabel = document.createElement("strong");
+        correctLabel.textContent = "Correct answer: ";
+        correctAnswer.append(correctLabel, document.createTextNode(item.answers[item.correct]));
+        const fact = document.createElement("p");
+        fact.className = "review-fact";
+        fact.textContent = item.fact;
+        entry.append(question, status, chosenAnswer, correctAnswer, fact);
+        reviewList.append(entry);
+      });
+      review.append(reviewHeading, reviewList);
       const restart = document.createElement("button");
       restart.type = "button";
       restart.className = "next";
@@ -298,6 +343,7 @@
       restart.addEventListener("click", () => {
         current = 0;
         score = 0;
+        selectedAnswers = [];
         document.getElementById("score").textContent = score;
         results.hidden = true;
         quiz.hidden = false;
@@ -305,7 +351,7 @@
         document.getElementById("question").setAttribute("tabindex", "-1");
         document.getElementById("question").focus();
       });
-      results.append(emoji, heading, message, resultScore, caption, restart);
+      results.append(emoji, heading, message, resultScore, caption, review, restart);
       heading.focus();
     }
 
