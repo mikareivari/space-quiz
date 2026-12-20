@@ -182,7 +182,7 @@
           <div class="question-block">
             <div class="question-number" id="question-number"></div>
             <h2 id="question"></h2>
-            <p class="hint">Select one answer to continue.</p>
+            <p class="hint">Select one answer to continue, or press <strong>1–4</strong>.</p>
             <div class="answers" id="answers"></div>
             <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
             <button type="button" class="next" id="next">Next question <span aria-hidden="true">→</span></button>
@@ -235,6 +235,7 @@
         const button = document.createElement("button");
         button.type = "button";
         button.className = "answer";
+        button.setAttribute("aria-keyshortcuts", String(index + 1));
         const letter = document.createElement("span");
         letter.className = "answer-letter";
         letter.setAttribute("aria-hidden", "true");
@@ -364,6 +365,19 @@
         renderQuestion();
         document.getElementById("question").setAttribute("tabindex", "-1");
         document.getElementById("question").focus();
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.defaultPrevented || event.isComposing || event.repeat) return;
+      if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      if (quiz.hidden || answered) return;
+      if (event.target instanceof Element &&
+          event.target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]')) return;
+
+      if (/^[1-4]$/.test(event.key)) {
+        const selected = Number(event.key) - 1;
+        event.preventDefault();
+        selectAnswer(selected);
       }
     });
     renderQuestion();
